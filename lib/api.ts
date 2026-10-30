@@ -336,6 +336,22 @@ export const finApi = {
     });
   },
 
+  syncRegistrations: async (eventId?: string) => {
+    return request<{
+      success: boolean;
+      message: string;
+      data: {
+        syncedCount: number;
+        totalSyncedAmount: number;
+        alreadySyncedCount: number;
+        accountName: string;
+      };
+    }>("/income/sync-registrations", {
+      method: "POST",
+      body: JSON.stringify({ eventId }),
+    });
+  },
+
   // Journals
   getJournals: async (eventId?: string) => {
     const query = eventId ? `?eventId=${eventId}` : "";
