@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.0.0] - 2026-10-30
+### Added
+- feat(init): inisialisasi awal sub-project sangsakala-finance (keuangan.sangsakala.com)
+- feat(ui): rancangan antarmuka modular Next.js 16 + React 19 + Tailwind CSS v4
+- feat(roles): dashboard dinamis berbasis peran (Ketua/Approver, Bendahara, Pengaju, Auditor)
+- feat(workflows): antrean approval pengeluaran, antrean pembayaran ready-to-pay, modul fee, pagu anggaran, jurnal, dan laporan arus kas
