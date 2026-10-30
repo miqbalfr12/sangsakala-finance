@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { finApi } from "@/lib/api";
+import { APP_VERSION } from "@/lib/version";
 import { ShieldCheck, Lock, Mail, ArrowRight, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
@@ -37,7 +38,12 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 font-black mb-4 shadow-lg shadow-amber-500/20">
             <ShieldCheck className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Sangsakala Finance</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center justify-center gap-2">
+            <span>Sangsakala Finance</span>
+            <span className="text-[11px] font-mono font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              {APP_VERSION}
+            </span>
+          </h1>
           <p className="text-xs text-slate-400 mt-1.5 uppercase tracking-widest font-semibold">
             Event Financial Management & Control
           </p>
@@ -111,6 +117,9 @@ export default function LoginPage() {
             🛡️ Dilindungi oleh prinsip <strong className="text-slate-400">No Approval, No Payment</strong> &{" "}
             <strong className="text-slate-400">Separation of Duties</strong>. Seluruh mutasi kas diaudit secara permanen.
           </p>
+          <div className="mt-3 text-[10px] text-slate-600 font-mono">
+            Sangsakala Finance <span className="text-amber-500/80 font-semibold">{APP_VERSION}</span> • Production SSOT
+          </div>
         </div>
       </div>
     </div>

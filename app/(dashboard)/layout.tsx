@@ -9,6 +9,7 @@ import {
   getToken,
   FinUser,
 } from "@/lib/api";
+import { APP_VERSION } from "@/lib/version";
 import {
   LayoutDashboard,
   CheckCircle2,
@@ -146,8 +147,11 @@ export default function DashboardLayout({
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <div className="font-bold text-sm tracking-tight text-white leading-none">
-                Sangsakala Finance
+              <div className="font-bold text-sm tracking-tight text-white leading-none flex items-center gap-1.5">
+                <span>Sangsakala Finance</span>
+                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  {APP_VERSION}
+                </span>
               </div>
               <div className="text-[10px] text-amber-400 font-semibold tracking-wider uppercase mt-1">
                 {user.organization?.name || "Organisasi"}
@@ -220,6 +224,9 @@ export default function DashboardLayout({
             <LogOut className="w-4 h-4" />
             <span>Keluar Akun</span>
           </button>
+          <div className="pt-2 text-center text-[10px] font-mono text-slate-600">
+            Sangsakala Finance {APP_VERSION}
+          </div>
         </div>
       </aside>
 
