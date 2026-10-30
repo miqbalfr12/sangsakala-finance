@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi, getStoredUser } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import {
   ArrowUpRight,
   Plus,
@@ -11,6 +13,7 @@ import {
   RotateCcw,
   Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<any[]>([]);
@@ -50,7 +53,7 @@ export default function ExpensesPage() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!budgetId || requestedAmount <= 0) {
-      alert("Pilih pos anggaran dan masukkan nominal yang valid!");
+      toast.warning("Pilih pos anggaran dan masukkan nominal yang valid!");
       return;
     }
 
@@ -67,7 +70,11 @@ export default function ExpensesPage() {
       });
 
       if (res.isOverBudgetWarning) {
-        alert("Peringatan: Pengajuan melebihi sisa pagu anggaran (Over-budget warning), namun tetap diserahkan untuk pertimbangan Ketua.");
+        toast.warning(
+          "Peringatan: Pengajuan melebihi sisa pagu anggaran (Over-budget warning), namun tetap diserahkan untuk pertimbangan Ketua."
+        );
+      } else {
+        toast.success("Pengajuan biaya berhasil didaftarkan untuk verifikasi Ketua");
       }
 
       setIsModalOpen(false);
@@ -75,7 +82,7 @@ export default function ExpensesPage() {
       setNotes("");
       loadData();
     } catch (err: any) {
-      alert(err?.message || "Gagal membuat pengajuan pengeluaran");
+      toast.error(err?.message || "Gagal membuat pengajuan pengeluaran");
     } finally {
       setSubmitting(false);
     }
@@ -99,22 +106,23 @@ export default function ExpensesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Daftar Pengajuan Biaya</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Pengajuan kebutuhan logistik, perlengkapan, dan belanja operasional event.
-          </p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-amber-500/10 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Buat Pengajuan Baru</span>
-        </button>
-      </div>
+    <AccessGuard allowedRoles={["org_admin", "approver", "treasurer", "applicant"]}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Daftar Pengajuan Biaya"
+          description="Pengajuan kebutuhan logistik, perlengkapan, dan belanja operasional event."
+          icon={ArrowUpRight}
+          allowedRoles={["org_admin", "approver", "treasurer", "applicant"]}
+          actions={
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-amber-500/10 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Buat Pengajuan Baru</span>
+            </button>
+          }
+        />
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs">Memuat data pengajuan...</div>
@@ -282,5 +290,6 @@ export default function ExpensesPage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }

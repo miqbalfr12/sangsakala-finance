@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { finApi, getStoredUser } from "@/lib/api";
+import { PageHeader } from "@/components/PageHeader";
 import {
   Wallet,
   ArrowDownLeft,
@@ -49,12 +50,12 @@ export default function DashboardOverviewPage() {
   return (
     <div className="space-y-8">
       {/* Title */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Ringkasan Finansial</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Pengawasan saldo berjalan, arus kas, pagu anggaran, dan antrean otorisasi.
-        </p>
-      </div>
+      <PageHeader
+        title="Ringkasan Finansial"
+        description="Pengawasan saldo berjalan, arus kas, pagu anggaran, dan antrean otorisasi."
+        icon={Wallet}
+        allowedRoles={["org_admin", "approver", "treasurer", "applicant", "auditor"]}
+      />
 
       {/* Action Alerts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

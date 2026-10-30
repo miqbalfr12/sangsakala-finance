@@ -2,7 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi, getStoredUser } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import { BookOpen, RotateCcw, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function JournalsPage() {
   const [journals, setJournals] = useState<any[]>([]);
@@ -29,7 +32,7 @@ export default function JournalsPage() {
 
   const handleReversalSubmit = async () => {
     if (!reversalModalId || !reversalReason.trim()) {
-      alert("Alasan jurnal pembalik (reversal) wajib dicantumkan!");
+      toast.warning("Alasan jurnal pembalik (reversal) wajib dicantumkan!");
       return;
     }
 
@@ -39,9 +42,9 @@ export default function JournalsPage() {
       setReversalModalId(null);
       setReversalReason("");
       loadData();
-      alert("Jurnal pembalik berhasil dibukukan dan transaksi asal ditandai CANCELLED.");
+      toast.success("Jurnal pembalik berhasil dibukukan dan transaksi asal ditandai CANCELLED.");
     } catch (err: any) {
-      alert(err?.message || "Gagal membuat jurnal pembalik");
+      toast.error(err?.message || "Gagal membuat jurnal pembalik");
     } finally {
       setSubmitting(false);
     }
@@ -52,14 +55,14 @@ export default function JournalsPage() {
   const canReverse = user?.activeRole === "approver" || user?.activeRole === "org_admin";
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Buku Jurnal Umum (General Ledger)</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Pencatatan akuntansi double-entry otomatis. Sesuai prinsip Zero-Deletion, transaksi tidak dihapus melainkan
-          dikoreksi melalui jurnal pembalik (Reversal).
-        </p>
-      </div>
+    <AccessGuard allowedRoles={["org_admin", "treasurer", "approver", "auditor"]}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Buku Jurnal Umum (General Ledger)"
+          description="Pencatatan akuntansi double-entry otomatis. Sesuai prinsip Zero-Deletion, transaksi tidak dihapus melainkan dikoreksi melalui jurnal pembalik (Reversal)."
+          icon={BookOpen}
+          allowedRoles={["org_admin", "treasurer", "approver", "auditor"]}
+        />
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs">Memuat buku jurnal...</div>
@@ -184,5 +187,6 @@ export default function JournalsPage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }

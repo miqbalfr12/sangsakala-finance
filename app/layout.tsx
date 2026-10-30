@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
   title: "Sangsakala Finance — Event Financial Management & Control System",
@@ -15,6 +16,19 @@ export default function RootLayout({
     <html lang="id">
       <body className="bg-slate-950 text-slate-100 min-h-screen antialiased">
         {children}
+        <Toaster
+          position="top-right"
+          theme="dark"
+          richColors
+          closeButton
+          toastOptions={{
+            style: {
+              background: "#090d16",
+              border: "1px solid #1e293b",
+              color: "#f8fafc",
+            },
+          }}
+        />
       </body>
     </html>
   );

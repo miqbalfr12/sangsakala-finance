@@ -2,7 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import { PieChart, Plus, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function BudgetsPage() {
   const [budgets, setBudgets] = useState<any[]>([]);
@@ -33,7 +36,7 @@ export default function BudgetsPage() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!categoryName.trim() || allocatedAmount <= 0) {
-      alert("Lengkapi nama pos dan nominal pagu!");
+      toast.warning("Lengkapi nama pos dan nominal pagu!");
       return;
     }
 
@@ -50,8 +53,9 @@ export default function BudgetsPage() {
       setAllocatedAmount(0);
       setNotes("");
       loadData();
+      toast.success("Pos anggaran baru berhasil dibuat");
     } catch (err: any) {
-      alert(err?.message || "Gagal membuat pos anggaran");
+      toast.error(err?.message || "Gagal membuat pos anggaran");
     } finally {
       setSubmitting(false);
     }
@@ -60,22 +64,23 @@ export default function BudgetsPage() {
   const formatRupiah = (val: number) => "Rp " + (val || 0).toLocaleString("id-ID");
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Pagu & Pos Anggaran (Budgets)</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Pengendalian pagu biaya operasional dan batas penyerapan anggaran per divisi.
-          </p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-amber-500/10 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tambah Pos Anggaran</span>
-        </button>
-      </div>
+    <AccessGuard allowedRoles={["org_admin", "approver", "treasurer", "auditor"]}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Pagu & Pos Anggaran (Budgets)"
+          description="Pengendalian pagu biaya operasional dan batas penyerapan anggaran per divisi."
+          icon={PieChart}
+          allowedRoles={["org_admin", "approver", "treasurer", "auditor"]}
+          actions={
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-amber-500/10 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Pos Anggaran</span>
+            </button>
+          }
+        />
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs">Memuat pos anggaran...</div>
@@ -205,5 +210,6 @@ export default function BudgetsPage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }

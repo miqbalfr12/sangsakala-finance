@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi, getStoredUser } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import {
   Wallet,
   CheckCircle2,
@@ -11,6 +13,7 @@ import {
   Loader2,
   Building,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function ReadyToPayQueuePage() {
   const [items, setItems] = useState<any[]>([]);
@@ -61,11 +64,11 @@ export default function ReadyToPayQueuePage() {
     if (!payModalItem || !selectedAccountId) return;
 
     if (!paymentReference.trim()) {
-      alert("Nomor referensi / bukti transfer bank wajib diisi!");
+      toast.warning("Nomor referensi / bukti transfer bank wajib diisi!");
       return;
     }
     if (!proofFileUrl.trim()) {
-      alert("Tautan berkas bukti transfer wajib diisi!");
+      toast.warning("Tautan berkas bukti transfer wajib diisi!");
       return;
     }
 
@@ -81,9 +84,9 @@ export default function ReadyToPayQueuePage() {
 
       setPayModalItem(null);
       loadData();
-      alert("Pembayaran berhasil dibukukan dan jurnal kas otomatis diposting!");
+      toast.success("Pembayaran berhasil dibukukan dan jurnal kas otomatis diposting!");
     } catch (err: any) {
-      alert(err?.message || "Gagal mengeksekusi pembayaran");
+      toast.error(err?.message || "Gagal mengeksekusi pembayaran");
     } finally {
       setSubmitting(false);
     }
@@ -92,18 +95,14 @@ export default function ReadyToPayQueuePage() {
   const formatRupiah = (val: number) => "Rp " + (val || 0).toLocaleString("id-ID");
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            Kasir / Bendahara
-          </span>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-white mt-2">Antrean Siap Bayar (Ready to Pay)</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Pengeluaran yang telah disahkan oleh Ketua/Approver dan siap dieksekusi transfer pembayarannya.
-        </p>
-      </div>
+    <AccessGuard allowedRoles={["org_admin", "treasurer"]}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Antrean Siap Bayar (Ready to Pay)"
+          description="Pengeluaran yang telah disahkan oleh Ketua/Approver dan siap dieksekusi transfer pembayarannya."
+          icon={Wallet}
+          allowedRoles={["org_admin", "treasurer"]}
+        />
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs">Memuat antrean pembayaran...</div>
@@ -283,5 +282,6 @@ export default function ReadyToPayQueuePage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }

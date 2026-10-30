@@ -2,7 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import { ArrowDownLeft, Plus, CheckCircle2, Building, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function IncomePage() {
   const [incomes, setIncomes] = useState<any[]>([]);
@@ -40,7 +43,7 @@ export default function IncomePage() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accountId || amount <= 0) {
-      alert("Pilih rekening penampung dan masukkan nominal valid!");
+      toast.warning("Pilih rekening penampung dan masukkan nominal valid!");
       return;
     }
 
@@ -60,9 +63,9 @@ export default function IncomePage() {
       setNotes("");
       setPaymentReference("");
       loadData();
-      alert("Pemasukan dana berhasil dibukukan dan jurnal kas terposting!");
+      toast.success("Pemasukan dana berhasil dibukukan dan jurnal kas terposting!");
     } catch (err: any) {
-      alert(err?.message || "Gagal mencatat pemasukan");
+      toast.error(err?.message || "Gagal mencatat pemasukan");
     } finally {
       setSubmitting(false);
     }
@@ -71,22 +74,23 @@ export default function IncomePage() {
   const formatRupiah = (val: number) => "Rp " + (val || 0).toLocaleString("id-ID");
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Penerimaan & Pemasukan Dana</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Riwayat uang masuk dari tiket pendaftaran peserta, sponsorship, donasi, dan merchandise.
-          </p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Catat Pemasukan Manual</span>
-        </button>
-      </div>
+    <AccessGuard allowedRoles={["org_admin", "treasurer", "auditor"]}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Penerimaan & Pemasukan Dana"
+          description="Riwayat uang masuk dari tiket pendaftaran peserta, sponsorship, donasi, dan merchandise."
+          icon={ArrowDownLeft}
+          allowedRoles={["org_admin", "treasurer", "auditor"]}
+          actions={
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Catat Pemasukan Manual</span>
+            </button>
+          }
+        />
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs">Memuat riwayat pemasukan...</div>
@@ -233,5 +237,6 @@ export default function IncomePage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }

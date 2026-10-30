@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi, getStoredUser } from "@/lib/api";
+import { PageHeader } from "@/components/PageHeader";
 import { FileSpreadsheet, Printer, Download, TrendingUp, Building2, CheckCircle2 } from "lucide-react";
 
 export default function ReportsPage() {
@@ -37,21 +38,22 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6 print:text-black print:bg-white">
       {/* Header & Print Action */}
-      <div className="flex items-center justify-between print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Laporan Keuangan & Akuntabilitas</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Rekapitulasi resmi arus kas, realisasi anggaran, dan posisi saldo kas per tanggal{" "}
-            {new Date().toLocaleDateString("id-ID")}.
-          </p>
-        </div>
-        <button
-          onClick={handlePrint}
-          className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-2 border border-slate-700 cursor-pointer"
-        >
-          <Printer className="w-4 h-4 text-amber-400" />
-          <span>Cetak / Simpan PDF</span>
-        </button>
+      <div className="print:hidden">
+        <PageHeader
+          title="Laporan Keuangan & Akuntabilitas"
+          description={`Rekapitulasi resmi arus kas, realisasi anggaran, dan posisi saldo kas per tanggal ${new Date().toLocaleDateString("id-ID")}.`}
+          icon={FileSpreadsheet}
+          allowedRoles={["org_admin", "approver", "treasurer", "auditor", "applicant"]}
+          actions={
+            <button
+              onClick={handlePrint}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-2 border border-slate-700 cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-amber-400" />
+              <span>Cetak / Ekspor PDF</span>
+            </button>
+          }
+        />
       </div>
 
       {/* Printable Report Sheet */}

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi, getStoredUser } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import {
   CheckCircle2,
   XCircle,
@@ -14,6 +16,7 @@ import {
   X,
   Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function ApprovalQueuePage() {
   const [expenses, setExpenses] = useState<any[]>([]);
@@ -50,7 +53,7 @@ export default function ApprovalQueuePage() {
   const handleDecisionSubmit = async () => {
     if (!selectedItem || !decisionModal) return;
     if (!reason.trim()) {
-      alert("Catatan / alasan keputusan wajib dicantumkan!");
+      toast.warning("Catatan / alasan keputusan wajib dicantumkan!");
       return;
     }
 
@@ -65,8 +68,15 @@ export default function ApprovalQueuePage() {
       setDecisionModal(null);
       setSelectedItem(null);
       loadData();
+      toast.success(
+        decisionModal === "APPROVE"
+          ? "Pengajuan berhasil disetujui & dialihkan ke Siap Bayar"
+          : decisionModal === "REJECT"
+          ? "Pengajuan berhasil ditolak"
+          : "Permintaan revisi berhasil dikirim ke pemohon"
+      );
     } catch (err: any) {
-      alert(err?.message || "Gagal memproses keputusan approval");
+      toast.error(err?.message || "Gagal memproses keputusan approval");
     } finally {
       setSubmitting(false);
     }
@@ -75,18 +85,14 @@ export default function ApprovalQueuePage() {
   const formatRupiah = (val: number) => "Rp " + (val || 0).toLocaleString("id-ID");
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            Otorisasi Ketua
-          </span>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-white mt-2">Antrean Persetujuan Pengeluaran</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Daftar pengajuan biaya dan pengadaan yang menunggu otorisasi sebelum masuk ke antrean bayar Bendahara.
-        </p>
-      </div>
+    <AccessGuard allowedRoles={["org_admin", "approver"]}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Antrean Persetujuan Pengeluaran"
+          description="Daftar pengajuan biaya dan pengadaan yang menunggu otorisasi sebelum masuk ke antrean bayar Bendahara."
+          icon={CheckCircle2}
+          allowedRoles={["org_admin", "approver"]}
+        />
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs">Memuat antrean persetujuan...</div>
@@ -267,5 +273,6 @@ export default function ApprovalQueuePage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }

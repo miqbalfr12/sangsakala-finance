@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { finApi } from "@/lib/api";
+import { AccessGuard } from "@/components/AccessGuard";
+import { PageHeader } from "@/components/PageHeader";
 import {
   Users,
   UserPlus,
@@ -19,6 +21,7 @@ import {
   AlertCircle,
   Building2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 interface RoleItem {
   id: string;
@@ -109,7 +112,7 @@ export default function UsersPage() {
       if (uRes.success) setUsers(uRes.data);
       if (eRes.success) setEvents(eRes.data);
     } catch (err: any) {
-      alert(err?.message || "Gagal memuat daftar pengguna");
+      toast.error(err?.message || "Gagal memuat daftar pengguna");
     } finally {
       setLoading(false);
     }
@@ -122,7 +125,7 @@ export default function UsersPage() {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedRoles.length === 0) {
-      alert("Wajib memilih minimal satu peran untuk akun panitia");
+      toast.warning("Wajib memilih minimal satu peran untuk akun panitia");
       return;
     }
 
@@ -145,8 +148,9 @@ export default function UsersPage() {
       setSelectedRoles(["applicant"]);
       setSelectedEventId("");
       loadData();
+      toast.success("Akun panitia baru berhasil didaftarkan");
     } catch (err: any) {
-      alert(err?.message || "Gagal membuat akun panitia");
+      toast.error(err?.message || "Gagal membuat akun panitia");
     } finally {
       setSubmitting(false);
     }
@@ -156,7 +160,7 @@ export default function UsersPage() {
     e.preventDefault();
     if (!resetTargetUser) return;
     if (newPassword.length < 6) {
-      alert("Kata sandi baru minimal 6 karakter");
+      toast.warning("Kata sandi baru minimal 6 karakter");
       return;
     }
 
@@ -165,9 +169,9 @@ export default function UsersPage() {
       await finApi.resetUserPassword(resetTargetUser.id, newPassword);
       setResetTargetUser(null);
       setNewPassword("");
-      alert("Kata sandi berhasil diperbarui!");
+      toast.success("Kata sandi berhasil diperbarui!");
     } catch (err: any) {
-      alert(err?.message || "Gagal mereset kata sandi");
+      toast.error(err?.message || "Gagal mereset kata sandi");
     } finally {
       setResetting(false);
     }
@@ -177,7 +181,7 @@ export default function UsersPage() {
     e.preventDefault();
     if (!editRolesUser) return;
     if (editSelectedRoles.length === 0) {
-      alert("Wajib memilih minimal satu peran");
+      toast.warning("Wajib memilih minimal satu peran");
       return;
     }
 
@@ -190,8 +194,9 @@ export default function UsersPage() {
       );
       setEditRolesUser(null);
       loadData();
+      toast.success("Peran panitia berhasil diperbarui");
     } catch (err: any) {
-      alert(err?.message || "Gagal memperbarui peran");
+      toast.error(err?.message || "Gagal memperbarui peran");
     } finally {
       setUpdatingRoles(false);
     }
@@ -209,8 +214,9 @@ export default function UsersPage() {
     try {
       await finApi.toggleUserStatus(user.id, nextStatus);
       loadData();
+      toast.success(`Status akun ${user.fullName} berhasil diubah menjadi ${nextStatus}`);
     } catch (err: any) {
-      alert(err?.message || "Gagal mengubah status akun");
+      toast.error(err?.message || "Gagal mengubah status akun");
     }
   };
 
@@ -223,29 +229,26 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-amber-500" />
-            <span>Manajemen Pengguna & Peran Panitia</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Kelola akun panitia, hak otorisasi peran (Approver, Treasurer, Applicant, Auditor), dan cakupan event.
-          </p>
-        </div>
+    <AccessGuard allowedRoles={["org_admin"]}>
+      <div className="space-y-6">
+        {/* Top Header */}
+        <PageHeader
+          title="Manajemen Pengguna & Peran Panitia"
+          description="Kelola akun panitia, hak otorisasi peran (Approver, Treasurer, Applicant, Auditor), dan cakupan event."
+          icon={Users}
+          allowedRoles={["org_admin"]}
+          actions={
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer shrink-0"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Tambah Akun Panitia</span>
+            </button>
+          }
+        />
 
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer shrink-0"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Tambah Akun Panitia</span>
-        </button>
-      </div>
-
-      {/* Overview Stats */}
+        {/* Overview Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
           <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Pengguna</div>
@@ -703,5 +706,6 @@ export default function UsersPage() {
         </div>
       )}
     </div>
+    </AccessGuard>
   );
 }
