@@ -175,9 +175,13 @@ export const finApi = {
     });
   },
 
-  // Multi-Organization Management (Platform Super Admin)
+  // Multi-Organization Management
   getAllOrganizations: async () => {
     return request<{ success: boolean; data: any[] }>("/organizations/all");
+  },
+
+  getMyOrganizations: async () => {
+    return request<{ success: boolean; data: any[] }>("/organizations/my");
   },
 
   createOrganization: async (data: {

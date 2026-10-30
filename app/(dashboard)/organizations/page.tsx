@@ -55,7 +55,7 @@ interface AllEventItem {
   status: string;
 }
 
-const ALLOWED_ROLES = ["org_admin"];
+const ALLOWED_ROLES = ["platform_admin"];
 
 export default function OrganizationsManagementPage() {
   const [user, setUser] = useState<FinUser | null>(null);
@@ -180,14 +180,14 @@ export default function OrganizationsManagementPage() {
   const totalEventsLinked = organizations.reduce((acc, o) => acc + (o.linkedEvents?.length || 0), 0);
 
   return (
-    <AccessGuard allowedRoles={ALLOWED_ROLES}>
+    <AccessGuard requirePlatformAdmin allowedRoles={ALLOWED_ROLES}>
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
           title="Katalog Multi-Organisasi & Kepemilikan Turnamen"
           description="Pusat kendali entitas yayasan/pengda, pendaftaran tenant baru, dan penentuan turnamen yang dipegang oleh masing-masing organisasi."
           icon={Globe}
-          allowedRoles={["org_admin"]}
+          allowedRoles={["platform_admin"]}
           actions={
             <>
               <button

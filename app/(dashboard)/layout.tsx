@@ -10,6 +10,7 @@ import {
   FinUser,
 } from "@/lib/api";
 import { APP_VERSION } from "@/lib/version";
+import { ROLE_DEFINITIONS } from "@/lib/roles";
 import {
   LayoutDashboard,
   CheckCircle2,
@@ -59,6 +60,10 @@ export default function DashboardLayout({
         setLoading(false);
         if (u.isPlatformAdmin) {
           finApi.getAllOrganizations().then((res) => {
+            setOrganizations(res.data || []);
+          }).catch(() => {});
+        } else {
+          finApi.getMyOrganizations().then((res) => {
             setOrganizations(res.data || []);
           }).catch(() => {});
         }
@@ -138,10 +143,10 @@ export default function DashboardLayout({
 
   const adminItems = [
     {
-      label: "Kelola Organisasi & Event",
+      label: "Kelola Seluruh Organisasi",
       href: "/organizations",
       icon: Globe,
-      show: user.isPlatformAdmin || false,
+      show: Boolean(user.isPlatformAdmin),
       highlight: true,
     },
     {
@@ -222,8 +227,16 @@ export default function DashboardLayout({
 
           <div className="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
             <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Peran Aktif:</span>
-            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
-              {user.activeRole}
+            <span
+              className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${
+                user.isPlatformAdmin
+                  ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                  : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+              }`}
+            >
+              {user.isPlatformAdmin
+                ? "Admin Sangsakala Finansial"
+                : (ROLE_DEFINITIONS[user.activeRole]?.shortLabel || user.activeRole)}
             </span>
           </div>
 
@@ -232,35 +245,56 @@ export default function DashboardLayout({
               <select
                 value={user.activeRole}
                 onChange={(e) => handleSwitchRole(e.target.value)}
-                className="w-full text-[11px] bg-slate-900 border border-slate-700 text-slate-300 rounded-lg p-1 outline-none"
+                className="w-full text-[11px] bg-slate-900 border border-slate-700 text-slate-300 rounded-lg p-1 outline-none cursor-pointer"
               >
                 {user.allRoles.map((r, idx) => (
                   <option key={idx} value={r.role}>
-                    Ganti Peran: {r.role.toUpperCase()}
+                    Ganti Peran: {ROLE_DEFINITIONS[r.role]?.shortLabel || r.role.toUpperCase()}
                   </option>
                 ))}
               </select>
             </div>
           )}
 
-          {/* Organization Switcher for Platform Super Admin */}
-          {user.isPlatformAdmin && organizations.length > 0 && (
-            <div className="mt-2.5 pt-2 border-t border-slate-800/80">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-amber-500/80 block mb-1">
-                Konteks Organisasi:
-              </span>
-              <select
-                value={user.organization?.id}
-                onChange={(e) => handleSwitchOrg(e.target.value)}
-                className="w-full text-[11px] bg-slate-900 border border-amber-500/30 text-amber-300 font-semibold rounded-lg p-1.5 outline-none cursor-pointer"
-              >
-                {organizations.map((org) => (
-                  <option key={org.id} value={org.id}>
-                    {org.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Organization Switcher: Platform Admin sees all; Non-Platform Admin only sees dropdown if they have > 1 organization */}
+          {user.isPlatformAdmin ? (
+            organizations.length > 0 && (
+              <div className="mt-2.5 pt-2 border-t border-slate-800/80">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-amber-500/80 block mb-1">
+                  Konteks Organisasi (Master):
+                </span>
+                <select
+                  value={user.organization?.id}
+                  onChange={(e) => handleSwitchOrg(e.target.value)}
+                  className="w-full text-[11px] bg-slate-900 border border-amber-500/30 text-amber-300 font-semibold rounded-lg p-1.5 outline-none cursor-pointer"
+                >
+                  {organizations.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )
+          ) : (
+            organizations.length > 1 && (
+              <div className="mt-2.5 pt-2 border-t border-slate-800/80">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 block mb-1">
+                  Ganti Organisasi:
+                </span>
+                <select
+                  value={user.organization?.id}
+                  onChange={(e) => handleSwitchOrg(e.target.value)}
+                  className="w-full text-[11px] bg-slate-900 border border-slate-700 text-slate-200 font-medium rounded-lg p-1.5 outline-none cursor-pointer"
+                >
+                  {organizations.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )
           )}
         </div>
 

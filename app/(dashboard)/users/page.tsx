@@ -49,34 +49,34 @@ interface EventItem {
 
 const ALL_ROLES = [
   {
+    key: "org_admin",
+    label: "Admin Organisasi (org_admin)",
+    desc: "Kelola master pagu anggaran, rekening kas/bank organisasi, profil lembaga, dan manajemen panitia internal.",
+    badgeClass: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  },
+  {
     key: "approver",
-    label: "Approver (Ketua / Penanggung Jawab)",
+    label: "Ketua Pelaksana (approver)",
     desc: "Menyetujui, menolak, atau merevisi pengajuan dana. Anti-fraud: dilarang menyetujui pengajuan sendiri.",
     badgeClass: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
   },
   {
     key: "treasurer",
-    label: "Treasurer (Bendahara Event)",
+    label: "Bendahara (treasurer)",
     desc: "Mencairkan pembayaran dari antrean Ready to Pay, kelola kas/bank, dan catat jurnal akuntansi.",
     badgeClass: "bg-blue-500/10 text-blue-400 border-blue-500/20",
   },
   {
     key: "applicant",
-    label: "Applicant (Pengaju / Sie Lapangan)",
-    desc: "Mengajukan kebutuhan belanja operasional, perlengkapan, dan honorarium wasit/panitia.",
-    badgeClass: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+    label: "Pengaju Dana (applicant)",
+    desc: "Mengajukan kebutuhan belanja operasional, konsumsi, perlengkapan, dan honorarium wasit/panitia.",
+    badgeClass: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
   },
   {
     key: "auditor",
-    label: "Auditor (Pengawas / LPJ)",
+    label: "Pengawas / LPJ (auditor)",
     desc: "Akses pantau Read-Only ke seluruh jurnal, mutasi bank, dan audit trail untuk kebutuhan LPJ.",
     badgeClass: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  },
-  {
-    key: "org_admin",
-    label: "Org Admin (Super Administrator)",
-    desc: "Kelola master pagu anggaran, rekening kas/bank organisasi, dan manajemen akun pengguna.",
-    badgeClass: "bg-rose-500/10 text-rose-400 border-rose-500/20",
   },
 ];
 
