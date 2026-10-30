@@ -144,6 +144,50 @@ export const finApi = {
     });
   },
 
+  // Events & Users Management (org_admin)
+  getEvents: async () => {
+    return request<{ success: boolean; data: Array<{ id: string; name: string; slug: string; status: string }> }>("/organizations/events");
+  },
+
+  getUsers: async () => {
+    return request<{ success: boolean; data: any[] }>("/organizations/users");
+  },
+
+  createUser: async (data: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+    roles: string[];
+    eventId?: string | null;
+  }) => {
+    return request<{ success: boolean; message: string; data: any }>("/organizations/users", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  resetUserPassword: async (userId: string, newPassword: string) => {
+    return request<{ success: boolean; message: string }>(`/organizations/users/${userId}/reset-password`, {
+      method: "POST",
+      body: JSON.stringify({ newPassword }),
+    });
+  },
+
+  toggleUserStatus: async (userId: string, status: "active" | "inactive") => {
+    return request<{ success: boolean; message: string }>(`/organizations/users/${userId}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  updateUserRoles: async (userId: string, roles: string[], eventId?: string | null) => {
+    return request<{ success: boolean; message: string; data: any }>(`/organizations/users/${userId}/roles`, {
+      method: "POST",
+      body: JSON.stringify({ roles, eventId }),
+    });
+  },
+
   // Budgets
   getBudgets: async (eventId?: string) => {
     const query = eventId ? `?eventId=${eventId}` : "";

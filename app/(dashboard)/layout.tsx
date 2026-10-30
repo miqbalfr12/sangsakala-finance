@@ -125,6 +125,12 @@ export default function DashboardLayout({
       icon: FileSpreadsheet,
       show: true,
     },
+    {
+      label: "Manajemen Pengguna",
+      href: "/users",
+      icon: Users,
+      show: role === "org_admin",
+    },
   ];
 
   const handleSwitchRole = async (targetRole: string) => {
