@@ -144,6 +144,36 @@ export const finApi = {
     });
   },
 
+  updateAccount: async (accountId: string, data: any) => {
+    return request<{ success: boolean; message: string; data: any }>(`/organizations/accounts/${accountId}`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  getCurrentOrganization: async () => {
+    return request<{ success: boolean; data: any }>("/organizations/current");
+  },
+
+  updateOrganization: async (data: any) => {
+    return request<{ success: boolean; message: string; data: any }>("/organizations/current", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Bank Reconciliations
+  getReconciliations: async () => {
+    return request<{ success: boolean; data: any[] }>("/reconciliations");
+  },
+
+  createReconciliation: async (data: { accountId: string; statementDate: string; statementBalance: number; notes?: string }) => {
+    return request<{ success: boolean; message: string; data: any }>("/reconciliations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
   // Events & Users Management (org_admin)
   getEvents: async () => {
     return request<{ success: boolean; data: Array<{ id: string; name: string; slug: string; status: string }> }>("/organizations/events");
