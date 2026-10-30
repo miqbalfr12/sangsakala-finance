@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { ChunkErrorListener } from "@/components/ChunkErrorListener";
 
 export const metadata: Metadata = {
   title: "Sangsakala Finance — Event Financial Management & Control System",
@@ -29,6 +30,7 @@ export default function RootLayout({
             },
           }}
         />
+        <ChunkErrorListener />
       </body>
     </html>
   );
