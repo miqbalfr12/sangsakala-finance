@@ -167,7 +167,7 @@ export const finApi = {
   },
 
   createExpense: async (data: any) => {
-    return request<{ success: boolean; data: any }>("/expenses", {
+    return request<{ success: boolean; data: any; isOverBudgetWarning?: boolean }>("/expenses", {
       method: "POST",
       body: JSON.stringify(data),
     });
