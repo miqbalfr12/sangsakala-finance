@@ -10,10 +10,12 @@ export interface FinUser {
   fullName: string;
   phone: string;
   activeRole: string; // approver | treasurer | applicant | auditor | org_admin
+  isPlatformAdmin?: boolean;
   organization: {
     id: string;
     code: string;
     name: string;
+    legalName?: string | null;
   } | null;
   activeEventId?: string | null;
   allRoles: Array<{
@@ -108,14 +110,25 @@ export const finApi = {
   },
 
   switchContext: async (role?: string, organizationId?: string, eventId?: string | null) => {
-    const res = await request<{ success: boolean; token: string; activeRole: string; activeEventId: string | null }>(
-      "/auth/switch-context",
-      {
-        method: "POST",
-        body: JSON.stringify({ role, organizationId, eventId }),
+    const res = await request<{
+      success: boolean;
+      token: string;
+      activeRole: string;
+      organization?: any;
+      activeEventId: string | null;
+    }>("/auth/switch-context", {
+      method: "POST",
+      body: JSON.stringify({ role, organizationId, eventId }),
+    });
+    if (res.token) {
+      setToken(res.token);
+      const cur = getStoredUser();
+      if (cur) {
+        if (role) cur.activeRole = res.activeRole;
+        if (res.organization) cur.organization = res.organization;
+        setStoredUser(cur);
       }
-    );
-    setToken(res.token);
+    }
     return res;
   },
 
@@ -159,6 +172,39 @@ export const finApi = {
     return request<{ success: boolean; message: string; data: any }>("/organizations/current", {
       method: "PUT",
       body: JSON.stringify(data),
+    });
+  },
+
+  // Multi-Organization Management (Platform Super Admin)
+  getAllOrganizations: async () => {
+    return request<{ success: boolean; data: any[] }>("/organizations/all");
+  },
+
+  createOrganization: async (data: {
+    code: string;
+    name: string;
+    legalName?: string;
+    address?: string;
+    contactPerson?: string;
+    phone?: string;
+    email?: string;
+  }) => {
+    return request<{ success: boolean; message: string; data: any }>("/organizations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  assignEventToOrganization: async (orgId: string, eventId: string, role: string = "host") => {
+    return request<{ success: boolean; message: string }>(`/organizations/${orgId}/events`, {
+      method: "POST",
+      body: JSON.stringify({ eventId, role }),
+    });
+  },
+
+  unassignEventFromOrganization: async (orgId: string, eventId: string) => {
+    return request<{ success: boolean; message: string }>(`/organizations/${orgId}/events/${eventId}`, {
+      method: "DELETE",
     });
   },
 

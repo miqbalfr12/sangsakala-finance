@@ -25,7 +25,9 @@ import {
   ShieldCheck,
   Landmark,
   Scale,
+  Globe,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function DashboardLayout({
   children,
@@ -34,6 +36,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [user, setUser] = useState<FinUser | null>(null);
+  const [organizations, setOrganizations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -54,6 +57,11 @@ export default function DashboardLayout({
       .then((u) => {
         setUser(u);
         setLoading(false);
+        if (u.isPlatformAdmin) {
+          finApi.getAllOrganizations().then((res) => {
+            setOrganizations(res.data || []);
+          }).catch(() => {});
+        }
       })
       .catch(() => {
         window.location.href = "/login";
@@ -130,6 +138,13 @@ export default function DashboardLayout({
 
   const adminItems = [
     {
+      label: "Kelola Organisasi & Event",
+      href: "/organizations",
+      icon: Globe,
+      show: user.isPlatformAdmin || false,
+      highlight: true,
+    },
+    {
       label: "Rekening Kas & Bank",
       href: "/accounts",
       icon: Landmark,
@@ -162,7 +177,17 @@ export default function DashboardLayout({
       await finApi.switchContext(targetRole);
       window.location.reload();
     } catch (err: any) {
-      alert(err?.message || "Gagal mengganti peran");
+      toast.error(err?.message || "Gagal mengganti peran");
+    }
+  };
+
+  const handleSwitchOrg = async (targetOrgId: string) => {
+    try {
+      await finApi.switchContext(undefined, targetOrgId);
+      toast.success("Berhasil beralih organisasi");
+      window.location.reload();
+    } catch (err: any) {
+      toast.error(err?.message || "Gagal beralih organisasi");
     }
   };
 
@@ -212,6 +237,26 @@ export default function DashboardLayout({
                 {user.allRoles.map((r, idx) => (
                   <option key={idx} value={r.role}>
                     Ganti Peran: {r.role.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Organization Switcher for Platform Super Admin */}
+          {user.isPlatformAdmin && organizations.length > 0 && (
+            <div className="mt-2.5 pt-2 border-t border-slate-800/80">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-amber-500/80 block mb-1">
+                Konteks Organisasi:
+              </span>
+              <select
+                value={user.organization?.id}
+                onChange={(e) => handleSwitchOrg(e.target.value)}
+                className="w-full text-[11px] bg-slate-900 border border-amber-500/30 text-amber-300 font-semibold rounded-lg p-1.5 outline-none cursor-pointer"
+              >
+                {organizations.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
                   </option>
                 ))}
               </select>
