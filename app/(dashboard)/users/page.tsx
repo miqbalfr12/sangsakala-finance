@@ -36,6 +36,7 @@ interface UserItem {
   email: string;
   phone: string;
   status: "active" | "inactive";
+  isPlatformAdmin?: boolean;
   createdAt: string;
   roles: RoleItem[];
 }
@@ -81,6 +82,7 @@ const ALL_ROLES = [
 ];
 
 export default function UsersPage() {
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [users, setUsers] = useState<UserItem[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,9 +110,14 @@ export default function UsersPage() {
 
   const loadData = async () => {
     try {
-      const [uRes, eRes] = await Promise.all([finApi.getUsers(), finApi.getEvents()]);
+      const [uRes, eRes, me] = await Promise.all([
+        finApi.getUsers(),
+        finApi.getEvents(),
+        finApi.getMe().catch(() => null),
+      ]);
       if (uRes.success) setUsers(uRes.data);
       if (eRes.success) setEvents(eRes.data);
+      if (me) setCurrentUser(me);
     } catch (err: any) {
       toast.error(err?.message || "Gagal memuat daftar pengguna");
     } finally {
@@ -159,6 +166,12 @@ export default function UsersPage() {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetTargetUser) return;
+    const isTargetPlatformAdmin = Boolean(resetTargetUser.isPlatformAdmin || resetTargetUser.email === "superadmin@sangsakala.com");
+    if (isTargetPlatformAdmin && !currentUser?.isPlatformAdmin) {
+      toast.error("Akses Ditolak: Akun Admin Sangsakala Finansial dilindungi sistem!");
+      return;
+    }
+
     if (newPassword.length < 6) {
       toast.warning("Kata sandi baru minimal 6 karakter");
       return;
@@ -180,6 +193,12 @@ export default function UsersPage() {
   const handleUpdateRoles = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editRolesUser) return;
+    const isTargetPlatformAdmin = Boolean(editRolesUser.isPlatformAdmin || editRolesUser.email === "superadmin@sangsakala.com");
+    if (isTargetPlatformAdmin && !currentUser?.isPlatformAdmin) {
+      toast.error("Akses Ditolak: Peran Admin Sangsakala Finansial dilindungi sistem!");
+      return;
+    }
+
     if (editSelectedRoles.length === 0) {
       toast.warning("Wajib memilih minimal satu peran");
       return;
@@ -203,6 +222,17 @@ export default function UsersPage() {
   };
 
   const handleToggleStatus = async (user: UserItem) => {
+    const isTargetPlatformAdmin = Boolean(user.isPlatformAdmin || user.email === "superadmin@sangsakala.com");
+    if (isTargetPlatformAdmin && !currentUser?.isPlatformAdmin) {
+      toast.error("Akses Ditolak: Akun Admin Sangsakala Finansial dilindungi sistem dan tidak dapat dibekukan!");
+      return;
+    }
+
+    if (currentUser?.id === user.id && user.status === "active") {
+      toast.warning("Dilarang menonaktifkan akun Anda sendiri");
+      return;
+    }
+
     const nextStatus = user.status === "active" ? "inactive" : "active";
     const confirmMsg =
       nextStatus === "inactive"
@@ -309,107 +339,138 @@ export default function UsersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-sans">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-white text-sm">{u.fullName}</div>
-                      <div className="flex items-center gap-3 text-slate-400 text-[11px] mt-0.5">
-                        <span className="flex items-center gap-1">
-                          <Mail className="w-3 h-3" />
-                          <span>{u.email}</span>
-                        </span>
-                        {u.phone && (
+                {users.map((u) => {
+                  const isTargetPlatformAdmin = Boolean(u.isPlatformAdmin || u.email === "superadmin@sangsakala.com");
+                  const isCallerPlatformAdmin = Boolean(currentUser?.isPlatformAdmin);
+                  const isSelf = currentUser?.id === u.id;
+                  const canModify = isCallerPlatformAdmin || !isTargetPlatformAdmin;
+
+                  return (
+                    <tr key={u.id} className="hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2">
+                          <div className="font-bold text-white text-sm">{u.fullName}</div>
+                          {isTargetPlatformAdmin && (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold tracking-wider">
+                              <ShieldCheck className="w-3 h-3 text-rose-400" />
+                              <span>PLATFORM MASTER</span>
+                            </span>
+                          )}
+                          {isSelf && (
+                            <span className="inline-flex items-center text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">
+                              Anda
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 text-slate-400 text-[11px] mt-0.5">
                           <span className="flex items-center gap-1">
-                            <Phone className="w-3 h-3" />
-                            <span>{u.phone}</span>
+                            <Mail className="w-3 h-3" />
+                            <span>{u.email}</span>
+                          </span>
+                          {u.phone && (
+                            <span className="flex items-center gap-1">
+                              <Phone className="w-3 h-3" />
+                              <span>{u.phone}</span>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <div className="flex flex-wrap gap-1.5 max-w-md">
+                          {u.roles && u.roles.length > 0 ? (
+                            u.roles.map((r, i) => {
+                              const meta = ALL_ROLES.find((m) => m.key === r.role);
+                              return (
+                                <div
+                                  key={i}
+                                  className={`inline-flex flex-col px-2 py-0.5 rounded-lg border text-[10px] font-semibold ${
+                                    meta?.badgeClass || "bg-slate-800 text-slate-300 border-slate-700"
+                                  }`}
+                                >
+                                  <span>{r.role.toUpperCase()}</span>
+                                  <span className="text-[9px] opacity-75 font-normal">
+                                    {r.eventName || "Seluruh Event"}
+                                  </span>
+                                </div>
+                              );
+                            })
+                          ) : (
+                            <span className="text-slate-500 italic text-[11px]">Belum memiliki peran</span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        {u.status === "active" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Aktif</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[10px] font-semibold">
+                            <XCircle className="w-3 h-3" />
+                            <span>Nonaktif</span>
                           </span>
                         )}
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="py-3 px-4">
-                      <div className="flex flex-wrap gap-1.5 max-w-md">
-                        {u.roles && u.roles.length > 0 ? (
-                          u.roles.map((r, i) => {
-                            const meta = ALL_ROLES.find((m) => m.key === r.role);
-                            return (
-                              <div
-                                key={i}
-                                className={`inline-flex flex-col px-2 py-0.5 rounded-lg border text-[10px] font-semibold ${
-                                  meta?.badgeClass || "bg-slate-800 text-slate-300 border-slate-700"
-                                }`}
-                              >
-                                <span>{r.role.toUpperCase()}</span>
-                                <span className="text-[9px] opacity-75 font-normal">
-                                  {r.eventName || "Seluruh Event"}
-                                </span>
-                              </div>
-                            );
-                          })
+                      <td className="py-3 px-4 text-slate-500 text-[11px]">
+                        {new Date(u.createdAt).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </td>
+
+                      <td className="py-3 px-4 text-right">
+                        {!canModify ? (
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 text-[11px] text-slate-400">
+                            <Lock className="w-3.5 h-3.5 text-amber-500/80" />
+                            <span className="font-medium">Dilindungi (Sistem Induk)</span>
+                          </div>
                         ) : (
-                          <span className="text-slate-500 italic text-[11px]">Belum memiliki peran</span>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              onClick={() => {
+                                setEditRolesUser(u);
+                                setEditSelectedRoles(u.roles.map((r) => r.role));
+                                setEditSelectedEventId(u.roles[0]?.eventId || "");
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium transition-all cursor-pointer"
+                            >
+                              Kelola Peran
+                            </button>
+                            <button
+                              onClick={() => {
+                                setResetTargetUser(u);
+                                setNewPassword("");
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-[11px] font-medium transition-all cursor-pointer"
+                              title="Reset Kata Sandi"
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleToggleStatus(u)}
+                              disabled={isSelf && u.status === "active"}
+                              title={isSelf && u.status === "active" ? "Dilarang menonaktifkan akun sendiri" : ""}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
+                                isSelf && u.status === "active"
+                                  ? "opacity-40 cursor-not-allowed bg-slate-800 text-slate-500"
+                                  : u.status === "active"
+                                  ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
+                                  : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 cursor-pointer"
+                              }`}
+                            >
+                              {u.status === "active" ? "Bekukan" : "Aktifkan"}
+                            </button>
+                          </div>
                         )}
-                      </div>
-                    </td>
-
-                    <td className="py-3 px-4">
-                      {u.status === "active" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Aktif</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[10px] font-semibold">
-                          <XCircle className="w-3 h-3" />
-                          <span>Nonaktif</span>
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="py-3 px-4 text-slate-500 text-[11px]">
-                      {new Date(u.createdAt).toLocaleDateString("id-ID", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </td>
-
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          onClick={() => {
-                            setEditRolesUser(u);
-                            setEditSelectedRoles(u.roles.map((r) => r.role));
-                            setEditSelectedEventId(u.roles[0]?.eventId || "");
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium transition-all cursor-pointer"
-                        >
-                          Kelola Peran
-                        </button>
-                        <button
-                          onClick={() => {
-                            setResetTargetUser(u);
-                            setNewPassword("");
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-[11px] font-medium transition-all cursor-pointer"
-                          title="Reset Kata Sandi"
-                        >
-                          <KeyRound className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleToggleStatus(u)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
-                            u.status === "active"
-                              ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20"
-                              : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
-                          }`}
-                        >
-                          {u.status === "active" ? "Bekukan" : "Aktifkan"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
